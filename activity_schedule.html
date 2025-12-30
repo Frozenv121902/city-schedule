@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ตารางกิจกรรมเมือง - Orange Theme</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f0f0f; --card-bg: #1a1a1a; --text-color: #ececec;
+            --airdrop: #2ecc71; --dropbox: #f1c40f; --flag: #95a5a6;
+            --tdm: #e67e22; --ffa: #3498db; --cement: #00ecff;
+        }
+        body { font-family: 'Kanit', sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 15px; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        
+        header { text-align: center; margin-bottom: 20px; padding: 20px; background: var(--card-bg); border-radius: 15px; border: 1px solid #333; }
+        #realtime-clock { font-size: 3.5rem; font-weight: 600; color: #fff; margin: 5px 0; text-shadow: 0 0 10px rgba(255,255,255,0.2); }
+
+        /* กรอบกิจกรรมถัดไปสีส้ม (แก้ไขตามคำขอ) */
+        .next-event-card { 
+            background: linear-gradient(135deg, #ff9800, #f44336); 
+            padding: 25px; 
+            border-radius: 20px; 
+            text-align: center; 
+            margin-bottom: 25px; 
+            box-shadow: 0 10px 25px rgba(255, 152, 0, 0.4);
+            border: 2px solid rgba(255,255,255,0.2);
+            color: #fff;
+        }
+        #next-event-name { font-size: 2.2rem; margin: 10px 0; font-weight: 600; text-shadow: 1px 1px 4px rgba(0,0,0,0.3); }
+        #next-event-time { font-size: 1.3rem; opacity: 0.9; }
+
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px; }
+        .category-card { background: var(--card-bg); border-radius: 12px; padding: 15px; border: 1px solid #333; }
+        .category-header { font-size: 1.1rem; font-weight: 600; margin-bottom: 12px; border-bottom: 1px solid #444; padding-bottom: 8px; display: flex; align-items: center; }
+        .dot { height: 10px; width: 10px; border-radius: 50%; margin-right: 10px; }
+        
+        .time-item { display: flex; justify-content: space-between; padding: 10px 15px; background: rgba(255,255,255,0.03); border-radius: 8px; margin-bottom: 6px; }
+        .c-airdrop { border-left: 4px solid var(--airdrop); }
+        .c-dropbox { border-left: 4px solid var(--dropbox); }
+        .c-flag { border-left: 4px solid var(--flag); }
+        .c-tdm { border-left: 4px solid var(--tdm); }
+        .c-ffa { border-left: 4px solid var(--ffa); }
+        .c-cement { border-left: 4px solid var(--cement); }
+        
+        .passed { opacity: 0.15; filter: grayscale(1); }
+        .passed span { text-decoration: line-through; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div id="current-date" style="color: #888;">--/--/--</div>
+            <div id="realtime-clock">00:00:00</div>
+        </header>
+
+        <div class="next-event-card">
+            <h3 style="margin:0; font-weight:300;">⚡ กิจกรรมถัดไป</h3>
+            <div id="next-event-name">กำลังคำนวณ...</div>
+            <div id="next-event-time">-- : --</div>
+        </div>
+
+        <div class="grid-container">
+            <div class="category-card"><div class="category-header"><span class="dot" style="background:var(--airdrop)"></span> Airdrop (Civil/Fam/Gang)</div><div id="list-airdrop"></div></div>
+            <div class="category-card"><div class="category-header"><span class="dot" style="background:var(--dropbox)"></span> DROP BOX (Civil/Fam/Gang)</div><div id="list-dropbox"></div></div>
+            <div class="category-card"><div class="category-header"><span class="dot" style="background:var(--flag)"></span> Flagwar</div><div id="list-flag"></div></div>
+            <div class="category-card"><div class="category-header"><span class="dot" style="background:var(--tdm)"></span> Team Deathmatch</div><div id="list-tdm"></div></div>
+            <div class="category-card"><div class="category-header"><span class="dot" style="background:var(--ffa)"></span> Free For All</div><div id="list-ffa"></div></div>
+            <div class="category-card"><div class="category-header"><span class="dot" style="background:var(--cement)"></span> BIG CEMENT</div><div id="list-cement"></div></div>
+        </div>
+    </div>
+
+    <script>
+        // ข้อมูลอ้างอิงจากตารางกิจกรรมของคุณ
+        const activities = [
+            { time: "12:00", name: "Free For All", cat: "ffa" },
+            { time: "13:00", name: "Airdrop", cat: "airdrop" },
+            { time: "15:00", name: "Flagwar", cat: "flag" },
+            { time: "15:30", name: "Team Deathmatch", cat: "tdm" },
+            { time: "16:00", name: "Airdrop", cat: "airdrop" },
+            { time: "17:00", name: "Free For All", cat: "ffa" },
+            { time: "19:00", name: "Airdrop", cat: "airdrop" },
+            { time: "19:30", name: "Team Deathmatch", cat: "tdm" },
+            { time: "20:00", name: "BIG CEMENT", cat: "cement" },
+            { time: "20:30", name: "DROP BOX", cat: "dropbox" },
+            { time: "21:00", name: "Airdrop", cat: "airdrop" },
+            { time: "21:30", name: "DROP BOX", cat: "dropbox" },
+            { time: "22:00", name: "BIG CEMENT", cat: "cement" },
+            { time: "22:30", name: "DROP BOX", cat: "dropbox" },
+            { time: "23:00", name: "Airdrop", cat: "airdrop" },
+            { time: "23:30", name: "DROP BOX", cat: "dropbox" },
+            { time: "00:30", name: "DROP BOX", cat: "dropbox" },
+            { time: "01:00", name: "Airdrop", cat: "airdrop" },
+            { time: "01:30", name: "DROP BOX", cat: "dropbox" },
+            { time: "02:00", name: "Flagwar", cat: "flag" },
+            { time: "02:30", name: "DROP BOX", cat: "dropbox" },
+            { time: "03:00", name: "Airdrop", cat: "airdrop" },
+            { time: "03:30", name: "DROP BOX", cat: "dropbox" },
+            { time: "08:00", name: "Team Deathmatch", cat: "tdm" },
+            { time: "09:00", name: "Flagwar", cat: "flag" },
+            { time: "10:00", name: "Airdrop", cat: "airdrop" }
+        ];
+
+        function getShiftedMin(tStr) {
+            const [h, m] = tStr.split(':').map(Number);
+            const total = h * 60 + m;
+            return total < 660 ? total + 1440 : total; 
+        }
+
+        function updateUI() {
+            const now = new Date();
+            const currentMin = now.getHours() * 60 + now.getMinutes();
+            const shiftedNow = currentMin < 660 ? currentMin + 1440 : currentMin;
+
+            document.getElementById('realtime-clock').innerText = now.toLocaleTimeString('th-TH', {hour12:false});
+            document.getElementById('current-date').innerText = now.toLocaleDateString('th-TH', {weekday:'long', day:'numeric', month:'long'});
+
+            const categories = ['airdrop','dropbox','flag','tdm','ffa','cement'];
+            categories.forEach(c => document.getElementById('list-'+c).innerHTML = '');
+
+            let nextAct = null;
+            let minDiff = Infinity;
+
+            activities.sort((a, b) => getShiftedMin(a.time) - getShiftedMin(b.time)).forEach(act => {
+                const sAct = getShiftedMin(act.time);
+                const isPassed = sAct < shiftedNow;
+                const diff = sAct - shiftedNow;
+
+                if (diff >= 0 && diff < minDiff) { minDiff = diff; nextAct = act; }
+
+                const div = document.createElement('div');
+                div.className = `time-item c-${act.cat} ${isPassed ? 'passed' : ''}`;
+                div.innerHTML = `<span>${act.time} น.</span><span>${act.name}</span>`;
+                document.getElementById('list-'+act.cat).appendChild(div);
+            });
+
+            if (nextAct) {
+                document.getElementById('next-event-name').innerText = `🔥 ${nextAct.name}`;
+                const h = Math.floor(minDiff / 60);
+                const m = minDiff % 60;
+                document.getElementById('next-event-time').innerText = `จะเริ่มในอีก ${h} ชม. ${m} นาที (เวลา ${nextAct.time} น.)`;
+            }
+        }
+
+        setInterval(updateUI, 1000);
+        updateUI();
+    </script>
+</body>
+</html>
